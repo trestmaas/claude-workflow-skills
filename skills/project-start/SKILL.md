@@ -15,6 +15,7 @@ Take a project that's been `/project-plan`ned and execute it end-to-end, paralle
   - The `pwd`-not-in-`.claude/worktrees/` check still holds, but for a different reason: `/project-start` should orchestrate from the main checkout so `.handoffs/` and `main` resolve normally. If `main` is checked out in another worktree, don't switch the user's branch — read the bundle from `origin/main` with `git show origin/main:.handoffs/<slug>/tickets.yaml`. Children branch from `origin/main` regardless.
 - A `.handoffs/<project-slug>/tickets.yaml` exists. If not: pause `needs input: no handoff bundle for <project>, run /project-plan first`.
 - The Linear project is in `Backlog` or `Planned`. If it's already `In Progress`, ask whether to resume or restart.
+- **The project does not carry a `planned` label.** That label hands the project to the repo's unattended factory, which works the same tickets. If it is there, pause `needs input: <project> is being run by the factory (planned label) — remove the label to run it here`, and don't start until what the factory has in flight is merged.
 - **The evergreen "Manual tasks" project is never an execution target.** It has no handoff bundle, its tickets have no file surface, and it is permanently `In Progress` by design. If asked to run it, refuse and point at `/manual-tasks`. Never mark it Completed — step 7.4 does not apply to it.
 
 ## Input
