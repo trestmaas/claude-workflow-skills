@@ -104,6 +104,10 @@ git push -u origin HEAD
 
 If push fails (rejected, divergent history, etc.), pause `needs input:` with the error. Do not force-push.
 
+### 3b. Have a verification result for this commit
+
+`/start` step 8 hands you one. If you were invoked without `/start`, or behaviour changed since it ran, do that step now, before opening the PR. If the app can't be run, pause with `needs input:`; don't open the PR with a gap.
+
 ### 4. Open the PR
 
 - Fetch the Linear ticket via `mcp__claude_ai_Linear__get_issue` using the ticket id. Pull title + description for the PR body.
@@ -117,12 +121,19 @@ If push fails (rejected, divergent history, etc.), pause `needs input:` with the
   ## Linear
   <TICKET-ID> — <ticket title>
 
+  ## Verification
+  - Ran on: <preview URL or local build>, commit <sha>
+  - <criterion>: <what you did> → <what you saw>
+  - Also tried: <the extra check> → <what you saw>
+
   ## Test plan
   - [ ] <bullet list of what to verify>
 
   🤖 Generated with [Claude Code](https://claude.com/claude-code)
   ```
 
+- `arm-pr.sh` reads `## Verification`, so keep its shape: the `Ran on:` line with a real commit, and at least one `→` result. When nothing at runtime can show the change, replace the bullets with `Nothing to run: <reason>`. Record only what you actually watched; a missing secret or failed seed is "not verified", never a result.
+- If a later commit changes behaviour, verify again and update the section (`gh api -X PATCH repos/{owner}/{repo}/pulls/<N> -F body=@<file>`; `gh pr edit` can fail and keep the old body).
 - Create via `gh pr create --title "..." --body "$(cat <<'EOF' ... EOF)"` (HEREDOC for formatting).
 - **Do NOT arm auto-merge here.** Auto-merge is armed in step 6d, *after* the reviews return clean. Opening the PR does not queue the merge.
 
@@ -207,13 +218,15 @@ Preconditions, all of which must hold before you run the command:
 - **No file in the PR matches `merge.human_paths`** in `.claude/conventions.yaml` (`gh pr diff <N> --name-only`). If one does, do not arm: report "PR #<N> touches <path>, which this repo merges by hand (merge.human_paths)" with the review results, and stop there. The PR is done from `/ship`'s side; 6a's merge wait does not apply. That list is the repo's merge policy for every path that merges, its own unattended reviewer included.
 - **If `merge.require_up_to_date` is true** (branch protection in strict mode), the branch must contain main's tip (`git merge-base --is-ancestor origin/main <head>`). If it does not, `gh pr update-branch <N>` and wait for CI on the new head first. An armed auto-merge on a behind branch waits forever and nothing says so.
 
-Then arm through the shared script, which re-checks `merge.human_paths` against the default branch's conventions at arm time and pins the head SHA (exit 3 means held for a person; stop there):
+- **The PR body's `## Verification` is real and current** (step 3b): it covers the ticket's criteria, on a commit no later behaviour change has overtaken.
+
+Then arm through the shared script, which re-checks the policy in the default branch's conventions at arm time and pins the head SHA. Exit 3 means held for a person (`merge.human_paths`); stop there. Exit 4 means not verified (`merge.verify_paths`): run the verification and record it, then arm again. Never write a section to satisfy the script without having run the app:
 
 ```bash
 REPO_DIR=<repo> ~/.claude/skills/project-start/arm-pr.sh <N> <head-sha>
 ```
 
-If the script isn't installed (older copies), fall back to `gh pr merge <N> --auto --squash --match-head-commit <head-sha>` after doing the human_paths check above by hand.
+If the script isn't installed (older copies), fall back to `gh pr merge <N> --auto --squash --match-head-commit <head-sha>` after doing the human_paths and verification checks above by hand.
 
 Retry once with 2s backoff on the transient `enablePullRequestAutoMerge` GraphQL error (observed across multiple projects; succeeds on immediate retry). If the second attempt also fails, surface the error but continue — the orchestrator queues auto-merge defensively when it sees an open PR, and 6a below will still block until the merge is confirmed.
 

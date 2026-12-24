@@ -9,8 +9,9 @@
 #   re-arm through arm-pr.sh on the new head. An armed auto-merge on a behind
 #   branch otherwise waits forever without saying so (P-SIGN-102: two green PRs
 #   idled 3.5h).
-# - DIRTY (conflict with main) and HELD (merge.human_paths) are reported and
-#   the script exits: both need the owning agent or a person.
+# - DIRTY (conflict with main), HELD (merge.human_paths) and NOT VERIFIED
+#   (merge.verify_paths) are reported and the script exits: each needs the
+#   owning agent or a person.
 # Usage: REPO_DIR=<repo> wait-pr.sh <pr>   (run_in_background; one waiter per PR, 90s poll)
 cd "${REPO_DIR:-.}" || exit 1
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -37,7 +38,7 @@ for i in $(seq 1 150); do
     if gh pr update-branch "$P" >/dev/null 2>&1; then
       sleep 8
       out=$("$HERE/arm-pr.sh" "$P"); rc=$?
-      [ $rc -eq 3 ] && { echo "$out"; exit 0; }
+      [ $rc -eq 3 ] || [ $rc -eq 4 ] && { echo "$out"; exit 0; }
       updates=$((updates+1)); echo "#$P refreshed onto main and re-armed ($updates)" >&2
     fi
   fi
