@@ -352,6 +352,12 @@ On API/MCP write surface, 11 of the 12 PRs that changed `src/server/mcp/tool-def
 
 Falsifiable: the next project's drift table shows zero undeclared companion files. If drift remains, it should be in genuinely unforeseeable source files.
 
+**Run the check; don't apply the rule by eye.** Before saving the bundle, run `bun ~/.claude/skills/project-plan/check-bundle.ts .handoffs/<slug>/tickets.yaml`. It fails until every companion is declared. It also prints a `HOLD` line for each declared file that matches `merge.human_paths`, meaning a person has to merge that PR. Put the holds in `project.md`, and prefer a file name or path that doesn't match when the match is only a name (a test about design tokens matching `**/*token*`).
+
+Why a script: the rule above was already loaded when Organization brand color was planned, and 5 companions were still missing from its bundle. Two of its PRs then waited over 8 hours for a person, each because of a test-only file whose name contained "token" or "session".
+
+**A change that applies to a scope declares everything rendered in that scope.** When a ticket sets a page-wide style, a context provider or a root attribute, list what else mounts there: dialogs, banners, toasts and widgets from the root layout, and anything portalled to `<body>`. Decide for each whether it should inherit the change. On the same project the page-wide color reached six of the product's own windows. No ticket had listed them, and that ticket touched 22 undeclared files.
+
 **A procedure that does not exist yet cannot be grepped — declare the mocks by their parent, not by the name.** The rule above greps the *old* spelling, which works for a field or a union member that already exists. It under-counts when the ticket *creates* the thing: on One Actor a new tRPC procedure (`events.publishDraft`) broke 21 component tests whose strict router mocks list every procedure they expect, and a deleted one (`listForActiveOrg`) orphaned 22 more. Neither name existed at plan time to grep for. So for any ticket that may **add or remove a tRPC procedure** (or any strictly-mocked module's export), declare the mock files by their parent instead:
 
 ```
