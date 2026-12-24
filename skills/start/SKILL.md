@@ -203,11 +203,22 @@ If any still exist, you have not finished the ticket — go back and delete them
 
 This is a separate, explicit step rather than a side-effect of implementation because deletion criteria are easy to silently skip — the test suite stays green either way. Project #5's THE-287 wired up the admin shell but left all 9 files declared for retire on main; the miss only surfaced post-merge in `/project-retro`.
 
-### 8. Verify (UI / frontend work only)
+### 8. Verify in the running app
 
-If the change is UI/frontend, invoke the `verify` skill or otherwise start the dev server and exercise the feature in a browser before declaring it done. Type checking verifies code correctness, not feature correctness.
+Required for every change someone could observe at runtime: pages, API and MCP responses, emails, texts, jobs, copy. Passing tests are not verification. On thesignup, two PRs that review had already approved were then checked in the running app, and both failed.
 
-For pure backend / data work, the test suite is the verification.
+1. Commit and push the branch, so a preview deployment of that exact commit exists if the repo has them.
+2. Follow the repo's `verify` skill (`.claude/skills/verify` or `.agents/skills/verify`); it says where to run and how. If the repo has none, run the app and drive the change yourself: a browser for UI, a real request for an API, the rendered message for an email.
+3. Exercise each acceptance criterion where a user or caller meets it, plus one thing the ticket doesn't mention that could break.
+4. Keep the results for `/ship`, which puts them in the PR body: where it ran, the commit, and per criterion what you did and what you saw.
+
+It ends one of three ways:
+
+- **Verified.** Every criterion held, on the commit you are about to ship. If you change behaviour afterwards, verify again.
+- **It doesn't work.** Fix it and verify again.
+- **You couldn't run it.** Pause with `needs input:`, naming the criterion you couldn't watch and what is missing (a secret, a seed route, a service). "Covered by tests" is not a reason.
+
+Skip it only when nothing at runtime can show the change (docs, comments, types, tests, CI). Give `/ship` that reason.
 
 ### 8b. File any manual tasks you uncovered
 
@@ -251,6 +262,7 @@ If invoked by `/project-start`, also signal the parent with the ticket id and fi
 - File surface conflicts with another in-flight ticket that wasn't declared as a depends_on (parent didn't sequence correctly).
 - Tests can't be written because the acceptance criterion isn't testable as stated.
 - `/ship` reports a blocker (gate failure, CI red, review blocked).
+- You couldn't run the app to verify the change (step 8).
 
 In all of these, pause. Don't pattern-match around it.
 

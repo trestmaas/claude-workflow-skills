@@ -34,3 +34,16 @@ test:
 # /review + /security-review + CI watch + merge.
 delivery:
   agent: code-delivery-orchestrator
+
+# Merge policy, enforced by project-start/arm-pr.sh when it arms auto-merge.
+# Both lists are optional; leave one out and that check is off.
+merge:
+  # A person merges any PR touching these.
+  human_paths:
+    - "src/lib/auth*"
+    - "migrations/**"
+  # A PR touching these needs a `## Verification` section in its body: where the
+  # app ran, the commit, and what was seen (/ship step 4). Tests, docs and
+  # generated files under them don't count.
+  verify_paths:
+    - "src/**"

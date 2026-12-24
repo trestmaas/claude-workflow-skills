@@ -42,6 +42,7 @@ Before starting the pipeline, verify:
 - **Wait for every check to reach a terminal state before deciding.** Poll until no check is `pending` / `queued` / `in_progress`. A pending check is NOT a passing check — never merge while anything is still running.
 - **Treat every check as gating, not just the required ones.** A failing or pending non-required check (e.g. an e2e job that isn't in branch protection) blocks the merge exactly like a required one. Do not rely on branch protection to enforce green for you.
 - If any check fails: stop, report which checks failed with links/output, and hand back. Do not attempt to fix failures yourself unless asked.
+- **Verification evidence.** If the repo's `.claude/conventions.yaml` sets `merge.verify_paths`, run `ARM_DRY_RUN=1 REPO_DIR=<repo> ~/.claude/skills/project-start/arm-pr.sh <PR> <head-sha>` just before merging. It only checks; it arms nothing. Exit 4 means the PR changes behaviour and its body has no current `## Verification` section: do not merge, hand back with the script's message. Any other non-zero exit also blocks the merge. Then read the section against the ticket's acceptance criteria: a criterion with no observed result is a blocking finding. Never write or edit the section yourself.
 - Merge only when **all checks are terminal AND none failed** (`success`/`skipped`/`neutral` are acceptable; `failure`/`cancelled`/`timed_out`/`action_required` are not). Then perform the merge using the project's preferred merge strategy (check repo settings / CLAUDE.md; default to `gh pr merge --squash --delete-branch` if no preference is documented).
 - After merging, confirm the merge succeeded and report the merge commit SHA.
 
@@ -84,6 +85,7 @@ Before declaring the delivery complete, verify:
 - [ ] /review was run and findings triaged
 - [ ] /security-review was run and findings triaged
 - [ ] No blocking issues were ignored
+- [ ] If the repo sets `merge.verify_paths`: `arm-pr.sh` passed as a dry run, and the PR's `## Verification` covers the ticket's criteria
 - [ ] Before merging, confirmed no check was left pending and zero checks are failing (verified directly via `gh pr checks`, not delegated to branch protection)
 - [ ] If merged: the merge commit exists and the branch is deleted (per project convention)
 - [ ] If not merged: the reason is clearly stated
