@@ -75,6 +75,12 @@ Evidence from the Public org events catalog run: SIGN-340 and SIGN-342 each paus
 
 `gh pr list --state open --limit 200 --json number,title,headRefName,files`, then keep every PR that touches a path in any ticket's `files:` and isn't one of this project's branches. If `project.md` doesn't already say adopt / supersede / ignore for a hit (see `/project-plan`), raise it before spawning the tickets it overlaps, as a question about what's in the PR, not about ticket ids. Unrelated tickets can spawn meanwhile. Record the answer as a scope correction at the top of the overlapping ticket. Evidence: P-SIGN-106's plan missed #2031, an open green PR that had done most of the Next 16 ticket. One question before spawning turned a from-scratch rebuild into a cherry-pick.
 
+### 1d. Ask for every held merge once, before spawning
+
+Run `bun ~/.claude/skills/project-plan/check-bundle.ts <tickets.yaml>`. For each `HOLD` line, tell the person which PR will wait for them, why, and what it changes for users, all in one message. Spawn meanwhile: a hold blocks the merge, not the build. An approval given here covers the named ticket's PR only, and only once its review is clean and the held files are the ones that were named. `arm-pr.sh` still decides at arm time, so a PR that touches a held path nobody declared stops there.
+
+Why: on Organization brand color two reviewed, green PRs sat for 2h and 6h20m waiting for a yes that could have been asked for at the start or avoided by naming.
+
 ### 2. Build the DAG
 
 For each ticket:
