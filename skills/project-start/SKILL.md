@@ -81,6 +81,10 @@ Run `bun ~/.claude/skills/project-plan/check-bundle.ts <tickets.yaml>`. For each
 
 Why: on Organization brand color two reviewed, green PRs sat for 2h and 6h20m waiting for a yes that could have been asked for at the start or avoided by naming.
 
+**Re-read every unfinished ticket with a `GONE` line before spawning it.** The same command prints `GONE` for a declared file that was on the default branch when the bundle was last edited and has since been removed. Someone else changed that surface, so the ticket may already be done, or may describe code that no longer exists. Read what replaced the file, then close the ticket, rewrite it, or drop the path, and commit the bundle. Skip tickets that are already finished.
+
+Why: Item scope paused for four and a half months. In that time another project rebuilt the Review page and deleted the file one ticket was written to edit. That ticket was already done, and nothing said so until a person re-read the whole plan by hand.
+
 ### 2. Build the DAG
 
 For each ticket:
