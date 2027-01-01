@@ -7,7 +7,9 @@ export T GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t G
 mkdir "$T/bin"; cat > "$T/bin/gh" <<'GH'
 #!/bin/bash
 case "$*" in
-  api*files*) [ "$(cat "$T/fail")" = 1 ] && exit 1; cat "$T/files" ;;
+  api*files*) [ "$(cat "$T/fail")" = 1 ] && exit 1
+    # Run the script's own --jq filter, so the script decides which names it reads.
+    while [ $# -gt 0 ]; do [ "$1" = --jq ] && exec jq -r "$2" "$T/files"; shift; done; exit 9 ;;
   *"--json body"*) cat "$T/body" ;;
   *"pr merge"*) echo "$*" >> "$T/merged" ;;
   *) echo "unexpected gh $*" >&2; exit 9 ;;
@@ -33,7 +35,9 @@ check() { # name, expected exit, expected output
   if [ $rc = "$2" ] && [ $armed = $want ] && [[ "$out" == *"$3"* ]]; then echo "ok   $1"
   else echo "FAIL $1: exit $rc armed=$armed: $out"; fails=$((fails+1)); fi
 }
-files() { printf '%s\n' "$@" > "$T/files"; }
+files() { # each argument is a path, or "old>new" for a rename
+  jq -n '[$ARGS.positional[] | split(">") | if length == 2 then {filename: .[1], previous_filename: .[0]} else {filename: .[0]} end]' --args "$@" > "$T/files"
+}
 body() { printf '%s\n' "$@" > "$T/body"; }
 good() { body '## Summary' 'x' '## Verification' "- Ran on: https://p.example, commit $1" '- saves: clicked Save → "Saved"' '## Test plan' '- [ ] y'; }
 
@@ -58,6 +62,10 @@ check "unfilled waiver" 4 "no '## Verification'"
 body 'x'; files src/a.test.ts src/__tests__/b.ts docs/x.md README.md src/k.generated.ts
 check "nothing at runtime" 0 "armed"
 files auth/a.ts src/a.ts; check "human path wins" 3 "auth/a.ts"
+files "auth/a.ts>lib/a.ts"; check "renamed out of a human path" 3 "auth/a.ts"
+files "lib/a.ts>auth/a.ts"; check "renamed into a human path" 3 "auth/a.ts"
+files "lib/a.ts>lib/b.ts"; check "renamed outside human paths" 0 "armed"
+files "src/a.ts>lib/a.ts"; check "verify_paths reads only the new name" 0 "armed"
 echo 1 > "$T/fail"; check "file list fails" 1 "could not list"; echo 0 > "$T/fail"
 : > "$T/files"; check "empty file list" 1 "could not list"
 

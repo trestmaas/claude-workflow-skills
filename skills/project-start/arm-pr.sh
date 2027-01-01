@@ -1,7 +1,8 @@
 #!/bin/bash
 # arm-pr.sh <pr> [head-sha] — arm squash auto-merge, pinned to the head SHA,
 # unless the default branch's .claude/conventions.yaml says not to:
-# - `merge.human_paths`: the PR touches a path the repo merges by hand. Exit 3.
+# - `merge.human_paths`: the PR touches a path the repo merges by hand, under a
+#   renamed file's old name or its new one. Exit 3.
 # - `merge.verify_paths`: the PR changes runtime behaviour and its body has no
 #   current `## Verification` section (format in /ship step 4). Exit 4.
 # Exit 0 = armed. Exit 1 = could not check, so not armed.
@@ -43,11 +44,14 @@ human=$(merge_list human_paths)
 verify=$(merge_list verify_paths)
 
 if [ -n "$human$verify" ]; then
-  files=$(gh api --paginate "repos/{owner}/{repo}/pulls/$P/files?per_page=100" --jq '.[].filename') && [ -n "$files" ] ||
+  files=$(gh api --paginate "repos/{owner}/{repo}/pulls/$P/files?per_page=100" --jq '.[] | "\(.filename)\t\(.previous_filename // "")"') && [ -n "$files" ] ||
     { echo "#$P NOT ARMED: could not list its files, so the merge policy is unchecked"; exit 1; }
 fi
 
-held=$(matching "$human" <<< "$files" | tr '\n' ' ')
+# human_paths reads both names of a renamed file: moving code out of a protected
+# folder is a change to that folder. verify_paths reads only the new one.
+held=$(matching "$human" <<< "$(tr '\t' '\n' <<< "$files" | grep .)" | tr '\n' ' ')
+files=$(cut -f1 <<< "$files")
 if [ -n "$held" ]; then
   echo "#$P HELD for a person: touches merge.human_paths: $held"
   exit 3
